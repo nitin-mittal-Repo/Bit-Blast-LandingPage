@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bit Blast — Adventure Master | 8×8 Neon Block Puzzle</title>
+  <meta name="description" content="Snap glossy neon blocks, trigger explosive line clears, collect Yellow Stars & Diamonds, and master 60+ Adventure levels in Bit Blast." />
+  <meta name="theme-color" content="#071124" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-abyss: #071124;
+      --bg-tile: #14264A;
+      --bg-purple: #231657;
+      --card-bg: rgba(20, 14, 58, 0.78);
+      --card-edge: rgba(111, 83, 253, 0.65);
+      --primary-1: #6F53FD;
+      --primary-2: #A659FE;
+      --primary-3: #E249F2;
+      --orange: #E88C03;
+      --orange-bright: #FFB020;
+      --yellow: #FDF36D;
+      --cyan: #38E1FF;
+      --green: #3EF28E;
+      --coral: #FF5D7A;
+      --text: #FFFFFF;
+      --muted: #CFD4F7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg-abyss);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* ── Signature Bit Blast Animated Tile Matrix Background ── */
+    #tile-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(7, 17, 36, 0.14) 0%, rgba(7, 17, 36, 0.62) 100%),
+        linear-gradient(180deg, rgba(7, 17, 36, 0.25) 0%, rgba(16, 12, 52, 0.42) 100%);
+    }
+
+    .page {
+      position: relative;
+      z-index: 2;
+    }
+
+    .container {
+      width: min(1140px, 92%);
+      margin: 0 auto;
+    }
+
+    /* ── Fonts ── */
+    .display {
+      font-family: "Luckiest Guy", "Arial Black", Impact, sans-serif;
+      letter-spacing: 0.04em;
+      font-weight: 400;
+    }
+
+    /* ── Navbar ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(7, 17, 36, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(111, 83, 253, 0.35);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #FFFFFF;
+      font-size: 1.35rem;
+    }
+
+    .logo-badge {
+      display: grid;
+      grid-template-columns: repeat(2, 13px);
+      gap: 3px;
+      padding: 5px;
+      border-radius: 10px;
+      background: #101B3C;
+      border: 2px solid var(--primary-2);
+      box-shadow: 0 0 18px rgba(111, 83, 253, 0.55);
+    }
+
+    .logo-badge span {
+      width: 13px;
+      height: 13px;
+      border-radius: 4px;
+      display: block;
+    }
+    .logo-badge .b1 { background: #3BA3FF; }
+    .logo-badge .b2 { background: var(--orange-bright); }
+    .logo-badge .b3 { background: var(--primary-3); }
+    .logo-badge .b4 { background: var(--yellow); }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.94rem;
+      transition: color 0.2s ease;
+    }
+    .nav-links a:hover { color: var(--yellow); }
+
+    /* ── Arcade Pill Buttons (Matching App UI) ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 28px;
+      border-radius: 999px;
+      font-family: "Luckiest Guy", "Arial Black", sans-serif;
+      font-size: 1.12rem;
+      letter-spacing: 0.06em;
+      text-decoration: none;
+      color: #FFFFFF;
+      border: 3px solid #FFFFFF;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(.22,.8,.36,1), box-shadow 0.2s ease, filter 0.2s ease;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.32);
+    }
+
+    .btn:hover { transform: translateY(-3px) scale(1.03); filter: brightness(1.07); }
+    .btn:active { transform: translateY(1px) scale(0.98); }
+
+    .btn-adventure {
+      background: linear-gradient(180deg, #FFA818 0%, #E87A00 100%);
+      box-shadow: 0 6px 0 #8F4A00, 0 0 28px rgba(232, 140, 3, 0.45);
+    }
+
+    .btn-classic {
+      background: linear-gradient(180deg, #9A5CFF 0%, #6F3DF4 100%);
+      box-shadow: 0 6px 0 #3E1EA8, 0 0 28px rgba(138, 79, 255, 0.45);
+    }
+
+    .btn-nav {
+      padding: 9px 20px;
+      font-size: 0.96rem;
+      border-width: 2px;
+      box-shadow: 0 4px 0 #3E1EA8, 0 0 18px rgba(166, 89, 254, 0.4);
+      background: linear-gradient(180deg, #A659FE 0%, #6F53FD 100%);
+    }
+
+    /* ── Hero Section ── */
+    .hero {
+      padding: 58px 0 68px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(20, 38, 74, 0.86);
+      border: 1.5px solid rgba(56, 225, 255, 0.7);
+      color: var(--cyan);
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+      animation: fadeUp 0.7s ease both;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: dotPulse 1.6s ease-in-out infinite;
+    }
+
+    .hero-title {
+      font-size: clamp(3.3rem, 7vw, 5.4rem);
+      line-height: 0.94;
+      margin-bottom: 6px;
+      animation: fadeUp 0.8s 0.08s ease both;
+    }
+
+    .hero-title .bit {
+      display: block;
+      background: linear-gradient(180deg, #FFF575 0%, #FFA31A 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 6px 0 #7E3F00) drop-shadow(0 0 28px rgba(255, 168, 24, 0.45));
+    }
+
+    .hero-title .blast {
+      display: block;
+      color: #FFFFFF;
+      text-shadow: 0 6px 0 #4828B5, 0 0 32px rgba(166, 89, 254, 0.7);
+    }
+
+    .hero-subbrand {
+      font-family: "Luckiest Guy", "Arial Black", sans-serif;
+      color: #CFD6FF;
+      font-size: 1.1rem;
+      letter-spacing: 0.16em;
+      margin-bottom: 18px;
+      opacity: 0.92;
+      animation: fadeUp 0.85s 0.14s ease both;
+    }
+
+    .hero-copy {
+      color: var(--muted);
+      font-size: 1.08rem;
+      max-width: 520px;
+      margin-bottom: 28px;
+      animation: fadeUp 0.85s 0.2s ease both;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 28px;
+      animation: fadeUp 0.85s 0.26s ease both;
+    }
+
+    .hint-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: #BFC9FF;
+      background: rgba(11, 23, 48, 0.72);
+      border: 1px solid rgba(111, 83, 253, 0.45);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    /* ── Animated Isometric Cube Cluster (Iconic Home Screen Look) ── */
+    .cube-wrap {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 24px;
+      animation: fadeUp 0.85s 0.22s ease both;
+    }
+
+    .iso-stage {
+      width: 112px;
+      height: 112px;
+      position: relative;
+      animation: floatY 3.4s ease-in-out infinite;
+      filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.52));
+    }
+
+    /* ── Phone Mockup ── */
+    .phone-wrap {
+      display: flex;
+      justify-content: center;
+      position: relative;
+      animation: fadeUp 0.9s 0.24s ease both;
+    }
+
+    .phone-glow {
+      position: absolute;
+      width: 310px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(166, 89, 254, 0.42), rgba(56, 225, 255, 0.14) 50%, transparent 72%);
+      filter: blur(26px);
+      z-index: 0;
+      animation: orbBreath 5s ease-in-out infinite alternate;
+    }
+
+    .phone-frame {
+      position: relative;
+      z-index: 1;
+      width: 296px;
+      aspect-ratio: 9 / 16;
+      padding: 12px;
+      border-radius: 38px;
+      background: linear-gradient(155deg, #4B36C8, #120B36 65%, #2D1B73);
+      border: 3px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 42px rgba(111, 83, 253, 0.42);
+      animation: floatY 4.6s ease-in-out infinite;
+    }
+
+    .phone-notch {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 78px;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.25);
+      z-index: 3;
+    }
+
+    .phone-frame video {
+      width: 100%;
+      height: 100%;
+      border-radius: 26px;
+      object-fit: cover;
+      background: var(--bg-purple);
+      display: block;
+    }
+
+    /* ── Sections ── */
+    section {
+      padding: 68px 0;
+    }
+
+    .section-head {
+      text-align: center;
+      margin-bottom: 42px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(2rem, 4vw, 2.9rem);
+      margin-bottom: 10px;
+      text-shadow: 0 4px 0 #2B1B72, 0 0 22px rgba(166, 89, 254, 0.45);
+    }
+
+    .section-head p {
+      color: var(--muted);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* ── Scroll Reveal ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(.22,.8,.36,1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Features Grid ── */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 2px solid var(--card-edge);
+      border-radius: 24px;
+      padding: 26px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-6px);
+      border-color: var(--yellow);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35), 0 0 24px rgba(166, 89, 254, 0.32);
+    }
+
+    .card-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 1.55rem;
+      background: linear-gradient(145deg, #271A6E, #121F44);
+      border: 2px solid rgba(166, 89, 254, 0.72);
+      margin-bottom: 16px;
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* ── Interactive Mini Board Showcase ── */
+    .interactive-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      align-items: center;
+      background: rgba(20, 14, 58, 0.78);
+      border: 2px solid var(--primary-2);
+      border-radius: 30px;
+      padding: 36px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+    }
+
+    .mini-board {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 7px;
+      padding: 14px;
+      border-radius: 22px;
+      background: #1B1248;
+      border: 2.5px solid #5B47D6;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      border-radius: 9px;
+      background: #2C1F6E;
+      border: 1px solid rgba(111, 83, 253, 0.35);
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, box-shadow 0.2s ease;
+    }
+
+    .cell.on {
+      background: linear-gradient(145deg, #6CE3FF, #1D8FE1);
+      border-color: rgba(255, 255, 255, 0.6);
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 0 12px rgba(56, 225, 255, 0.45);
+    }
+
+    .cell.star-cell {
+      background: linear-gradient(145deg, #FFF575, #E88C03);
+      border-color: #FFFFFF;
+      box-shadow: 0 0 16px rgba(253, 243, 109, 0.75);
+    }
+
+    .cell.blast {
+      animation: cellBlast 0.42s ease forwards;
+    }
+
+    .cell:hover { transform: scale(1.08); }
+
+    /* ── Modes + Power-Ups ── */
+    .modes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    .mode-card {
+      border-radius: 28px;
+      padding: 34px;
+      background: linear-gradient(155deg, rgba(44, 28, 120, 0.84), rgba(14, 18, 48, 0.92));
+      border: 2.5px solid var(--primary-2);
+    }
+
+    .mode-card.adventure {
+      border-color: var(--orange-bright);
+      box-shadow: 0 0 34px rgba(232, 140, 3, 0.18);
+    }
+
+    .mode-tag {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(111, 83, 253, 0.34);
+      color: var(--cyan);
+      margin-bottom: 14px;
+    }
+
+    .mode-card.adventure .mode-tag {
+      background: rgba(255, 168, 24, 0.22);
+      color: var(--yellow);
+    }
+
+    .mode-card h3 { font-size: 1.7rem; margin-bottom: 10px; }
+    .mode-card ul { list-style: none; margin-top: 16px; display: grid; gap: 10px; }
+    .mode-card li { color: var(--muted); padding-left: 24px; position: relative; }
+    .mode-card li::before { content: "★"; position: absolute; left: 0; color: var(--yellow); }
+
+    .powerups {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 32px;
+    }
+
+    .pu-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 22px;
+      border-radius: 18px;
+      border: 2.5px solid #FFFFFF;
+      font-family: "Luckiest Guy", "Arial Black", sans-serif;
+      font-size: 1.1rem;
+      letter-spacing: 0.05em;
+      color: #FFFFFF;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .pu-undo { background: linear-gradient(180deg, #52F072, #22B84A); }
+    .pu-fill { background: linear-gradient(180deg, #4FD2FF, #168AD9); }
+    .pu-shuf { background: linear-gradient(180deg, #9C5CFF, #5E2CE0); }
+
+    /* ── CTA Banner ── */
+    .cta-banner {
+      text-align: center;
+      border-radius: 32px;
+      padding: 58px 28px;
+      background: linear-gradient(135deg, rgba(111, 83, 253, 0.65), rgba(226, 73, 242, 0.52));
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 0 60px rgba(166, 89, 254, 0.35);
+    }
+
+    .cta-banner h2 {
+      font-size: clamp(2.1rem, 4.5vw, 3.2rem);
+      margin-bottom: 12px;
+      text-shadow: 0 4px 0 rgba(35, 22, 87, 0.7);
+    }
+
+    .cta-banner p {
+      color: #F4F0FF;
+      font-size: 1.08rem;
+      margin-bottom: 28px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid rgba(111, 83, 253, 0.4);
+      background: rgba(7, 17, 36, 0.68);
+      padding: 28px 0 38px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .footer-links { display: flex; gap: 22px; }
+    .footer-links a { color: var(--muted); text-decoration: none; font-weight: 600; }
+    .footer-links a:hover { color: var(--yellow); }
+
+    /* ── Keyframes ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-12px); }
+    }
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50%      { transform: scale(1.45); opacity: 0.55; }
+    }
+    @keyframes orbBreath {
+      from { transform: scale(0.92); opacity: 0.7; }
+      to   { transform: scale(1.12); opacity: 1; }
+    }
+    @keyframes cellBlast {
+      0%   { transform: scale(1); background: #FFFFFF; box-shadow: 0 0 24px #FDF36D; }
+      50%  { transform: scale(1.2); background: #FDF36D; }
+      100% { transform: scale(0.92); background: #2C1F6E; }
+    }
+
+    @media (max-width: 920px) {
+      .hero { grid-template-columns: 1fr; text-align: center; padding-top: 40px; }
+      .hero-copy { margin-left: auto; margin-right: auto; }
+      .cta-row, .cube-wrap { justify-content: center; }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .modes-grid, .interactive-wrap { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 560px) {
+      .grid-3 { grid-template-columns: 1fr; }
+      .phone-frame { width: 256px; }
+      .interactive-wrap { padding: 24px 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .iso-stage, .phone-frame, .phone-glow, .pulse-dot { animation: none; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Exact Bit Blast App-Style Rounded Tile Matrix Canvas with Wave Bursts -->
+  <canvas id="tile-bg" aria-hidden="true"></canvas>
+  <div class="bg-overlay" aria-hidden="true"></div>
+
+  <div class="page">
+    <header>
+      <div class="container nav">
+        <a class="brand display" href="#">
+          <span class="logo-badge" aria-hidden="true">
+            <span class="b1"></span><span class="b2"></span>
+            <span class="b3"></span><span class="b4"></span>
+          </span>
+          BIT BLAST
+        </a>
+        <nav class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#try">Try It</a>
+          <a href="#modes">Modes</a>
+          <a href="privacy.html">Privacy</a>
+        </nav>
+        <a class="btn btn-nav" href="#download">PLAY NOW</a>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- HERO -->
+      <section class="hero">
+        <div>
+          <span class="hero-eyebrow"><span class="pulse-dot"></span> Live Animated Puzzle Arcade</span>
+
+          <div class="cube-wrap">
+            <!-- Isometric glossy 3D cube cluster inspired by Bit Blast home screen -->
+            <svg class="iso-stage" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <!-- Back-top cube -->
+              <polygon points="60,12 88,28 60,44 32,28" fill="#FFD13B" stroke="#FFFFFF" stroke-width="2"/>
+              <polygon points="32,28 60,44 60,72 32,56" fill="#329DFF" stroke="#FFFFFF" stroke-width="2"/>
+              <polygon points="88,28 60,44 60,72 88,56" fill="#FF5D7A" stroke="#FFFFFF" stroke-width="2"/>
+              <!-- Front-left cube -->
+              <polygon points="32,44 60,60 32,76 4,60" fill="#FFE863" stroke="#FFFFFF" stroke-width="2"/>
+              <polygon points="4,60 32,76 32,104 4,88" fill="#2388F5" stroke="#FFFFFF" stroke-width="2"/>
+              <polygon points="60,60 32,76 32,104 60,88" fill="#FF4D6D" stroke="#FFFFFF" stroke-width="2"/>
+              <!-- Front-right cube -->
+              <polygon points="88,44 116,60 88,76 60,60" fill="#FFA818" stroke="#FFFFFF" stroke-width="2"/>
+              <polygon points="60,60 88,76 88,104 60,88" fill="#38B2FF" stroke="#FFFFFF" stroke-width="2"/>
+              <polygon points="116,60 88,76 88,104 116,88" fill="#F24B6B" stroke="#FFFFFF" stroke-width="2"/>
+            </svg>
+            <div>
+              <h1 class="hero-title display">
+                <span class="bit">BIT</span>
+                <span class="blast">BLAST</span>
+              </h1>
+              <div class="hero-subbrand">ADVENTURE MASTER</div>
+            </div>
+          </div>
+
+          <p class="hero-copy">
+            Place glossy blocks on the 8×8 grid, blast full rows &amp; columns with neon combo bursts,
+            collect Yellow Stars &amp; Diamonds, and unlock 60+ Adventure levels.
+          </p>
+
+          <div class="cta-row">
+            <a class="btn btn-adventure" href="#download">★ ADVENTURE</a>
+            <a class="btn btn-classic" href="#modes">∞ CLASSIC</a>
+          </div>
+
+          <div class="hint-pill">✨ Tip: Click anywhere on the background to trigger a tile blast!</div>
+        </div>
+
+        <div class="phone-wrap">
+          <div class="phone-glow" aria-hidden="true"></div>
+          <div class="phone-frame">
+            <div class="phone-notch" aria-hidden="true"></div>
+            <video autoplay muted loop playsinline controls preload="metadata">
+              <source src="assets/bit_blast_promo_30s.mp4" type="video/mp4" />
+              Your browser does not support video playback.
+            </video>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEATURES -->
+      <section id="features" class="reveal">
+        <div class="section-head">
+          <h2 class="display">WHY PLAYERS LOVE BIT BLAST</h2>
+          <p>Instant pick-up-and-play controls paired with juicy arcade blasts and glowing visual feedback.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-icon">💥</div>
+            <h3>Explosive Line Clears</h3>
+            <p>Snap pieces into rows and columns to ignite radiant color waves and stack high-score combo streaks.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">⭐</div>
+            <h3>Stars &amp; Diamonds</h3>
+            <p>Start with collectibles on the board and grab new ones arriving inside incoming tray pieces.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">🗺️</div>
+            <h3>60+ Adventure Levels</h3>
+            <p>Progress across a glowing stage map, earn up to 3 stars per level, and unlock fresh challenges.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">⚡</div>
+            <h3>Clutch Power-Ups</h3>
+            <p>Save tight runs in Classic mode with Undo, Fill, and Shuffle boosters built right into the tray.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">📴</div>
+            <h3>Instant Offline Save</h3>
+            <p>High scores, coins, and unlocked Adventure progress persist automatically right on your device.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">✨</div>
+            <h3>Signature Neon Matrix</h3>
+            <p>Deep navy rounded tiles illuminated by dynamic color-wave bursts that feel alive every second.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE MINI BOARD -->
+      <section id="try" class="reveal">
+        <div class="interactive-wrap">
+          <div>
+            <h2 class="display" style="font-size: clamp(1.9rem, 3.6vw, 2.5rem); margin-bottom: 12px;">
+              TRY A QUICK <span style="color: var(--yellow);">LINE BLAST</span>
+            </h2>
+            <p style="color: var(--muted); margin-bottom: 20px;">
+              Click empty tiles on the mini board to light them up. Complete any full row or column to trigger a glowing blast and earn points!
+            </p>
+            <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
+              <div style="background: rgba(52,35,138,0.85); border: 2px solid var(--yellow); border-radius: 16px; padding: 10px 20px;">
+                <div style="font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em;">Demo Score</div>
+                <div id="demo-score" class="display" style="font-size: 1.8rem; color: var(--yellow); line-height: 1.1;">0</div>
+              </div>
+              <button id="reset-board" class="btn btn-classic" style="padding: 10px 20px; font-size: 0.96rem;">RESET BOARD</button>
+            </div>
+          </div>
+          <div>
+            <div id="mini-board" class="mini-board" aria-label="Interactive mini block puzzle board"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME MODES + POWER-UPS -->
+      <section id="modes" class="reveal">
+        <div class="section-head">
+          <h2 class="display">TWO ADDICTIVE MODES</h2>
+          <p>Chase endless high scores in Classic or complete move-based collectible goals in Adventure.</p>
+        </div>
+        <div class="modes-grid">
+          <div class="mode-card">
+            <span class="mode-tag">Classic Mode</span>
+            <h3 class="display">ENDLESS HIGH SCORE</h3>
+            <p style="color: var(--muted);">Keep the 8×8 grid clear as long as possible and chain multi-line combos to top your best score.</p>
+            <ul>
+              <li>No move limit — pure board-control strategy</li>
+              <li>Auto-saves your run so you can leave &amp; resume anytime</li>
+              <li>Tactical Undo, Fill, and Shuffle power-ups</li>
+            </ul>
+          </div>
+          <div class="mode-card adventure">
+            <span class="mode-tag">Adventure Mode</span>
+            <h3 class="display">COLLECT &amp; CONQUER</h3>
+            <p style="color: var(--muted);">Clear rows and columns holding Yellow Stars and Diamonds before your moves run out.</p>
+            <ul>
+              <li>Curated move-based targets across 60+ levels</li>
+              <li>Glowing Bezier arc collection animations into the HUD</li>
+              <li>Earn 1–3 stars per level and unlock new stages</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="powerups">
+          <div class="pu-pill pu-undo">↩ UNDO</div>
+          <div class="pu-pill pu-fill">■ FILL</div>
+          <div class="pu-pill pu-shuf">⇄ SHUFFLE</div>
+        </div>
+      </section>
+
+      <!-- DOWNLOAD CTA -->
+      <section id="download" class="reveal">
+        <div class="cta-banner">
+          <h2 class="display">READY TO BLAST?</h2>
+          <p>Download Bit Blast and put your puzzle strategy to the test.</p>
+          <div class="cta-row" style="justify-content: center; margin-bottom: 0;">
+            <!-- Replace href with your live Google Play Store link once published -->
+            <a class="btn btn-adventure" href="https://play.google.com/store" target="_blank" rel="noopener">
+              GET ON GOOGLE PLAY
+            </a>
+            <a class="btn btn-classic" href="https://github.com/nitin-mittal-Repo/Bit-Blast-LandingPage" target="_blank" rel="noopener">
+              VIEW ON GITHUB
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <span>© 2026 Bit Blast — Adventure Master. All rights reserved.</span>
+        <div class="footer-links">
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="https://github.com/nitin-mittal-Repo/Bit-Blast-LandingPage" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /* ── 1. Signature Bit Blast Animated Rounded-Tile Matrix + Radial Glow Bursts ── */
+    (() => {
+      const canvas = document.getElementById('tile-bg');
+      const ctx = canvas.getContext('2d');
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const TILE = 44;
+      const GAP = 7;
+      const STEP = TILE + GAP;
+      const RADIUS = 10;
+
+      // Exact burst hues seen in the real Bit Blast app clip
+      const BURST_COLORS = [
+        [62, 242, 142],   // neon green
+        [56, 178, 255],   // electric blue
+        [166, 89, 254],   // bright violet
+        [255, 93, 122],   // coral red
+        [253, 198, 65],   // golden yellow
+      ];
+
+      let w = 0, h = 0, cols = 0, rows = 0;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let bursts = [];
+      let twinkles = [];
+      let autoTimer = 0;
+
+      function resize() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cols = Math.ceil(w / STEP) + 1;
+        rows = Math.ceil(h / STEP) + 1;
+      }
+
+      function spawnBurst(x, y) {
+        const col = BURST_COLORS[Math.floor(Math.random() * BURST_COLORS.length)];
+        bursts.push({
+          x: x ?? Math.random() * w,
+          y: y ?? Math.random() * h,
+          r: 0,
+          maxR: 180 + Math.random() * 140,
+          speed: 140 + Math.random() * 75,
+          color: col,
+          life: 1.0
+        });
+      }
+
+      function spawnTwinkle() {
+        const c = Math.floor(Math.random() * cols);
+        const r = Math.floor(Math.random() * rows);
+        const len = Math.random() < 0.5 ? 1 : 2 + Math.floor(Math.random() * 3);
+        const col = BURST_COLORS[Math.floor(Math.random() * BURST_COLORS.length)];
+        for (let i = 0; i < len; i++) {
+          twinkles.push({
+            c: c + i,
+            r,
+            color: col,
+            age: 0,
+            dur: 1.8 + Math.random() * 1.6
+          });
+        }
+      }
+
+      function roundRect(x, y, s, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + s, y, x + s, y + s, r);
+        ctx.arcTo(x + s, y + s, x, y + s, r);
+        ctx.arcTo(x, y + s, x, y, r);
+        ctx.arcTo(x, y, x + s, y, r);
+        ctx.closePath();
+      }
+
+      // Click/tap anywhere spawns a real glowing burst on the tile matrix
+      window.addEventListener('pointerdown', (e) => {
+        if (!reduced) spawnBurst(e.clientX, e.clientY);
+      });
+
+      let last = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+
+        // Deep abyss background
+        ctx.fillStyle = '#071124';
+        ctx.fillRect(0, 0, w, h);
+
+        // Update bursts
+        autoTimer += dt;
+        if (!reduced && autoTimer > 1.85) {
+          autoTimer = 0;
+          spawnBurst();
+          if (Math.random() < 0.7) spawnTwinkle();
+        }
+
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.r += b.speed * dt;
+          b.life = Math.max(0, 1 - b.r / b.maxR);
+          if (b.life <= 0) bursts.splice(i, 1);
+        }
+
+        for (let i = twinkles.length - 1; i >= 0; i--) {
+          twinkles[i].age += dt;
+          if (twinkles[i].age >= twinkles[i].dur) twinkles.splice(i, 1);
+        }
+
+        // Draw rounded tile matrix matching app
+        for (let r = 0; r < rows; r++) {
+          const py = r * STEP;
+          for (let c = 0; c < cols; c++) {
+            const px = c * STEP;
+            const cx = px + TILE * 0.5;
+            const cy = py + TILE * 0.5;
+
+            let rr = 20, gg = 38, bb = 74; // #14264A base tile
+            let glow = 0;
+
+            // Additive contribution from expanding color bursts
+            for (let i = 0; i < bursts.length; i++) {
+              const b = bursts[i];
+              const dist = Math.hypot(cx - b.x, cy - b.y);
+              const ringDist = Math.abs(dist - b.r);
+              if (ringDist < 95) {
+                const intensity = (1 - ringDist / 95) * b.life * 0.85;
+                rr += b.color[0] * intensity;
+                gg += b.color[1] * intensity;
+                bb += b.color[2] * intensity;
+                glow = Math.max(glow, intensity);
+              }
+            }
+
+            // Soft shimmering clusters
+            for (let i = 0; i < twinkles.length; i++) {
+              const tw = twinkles[i];
+              if (tw.c === c && tw.r === r) {
+                const s = Math.sin((tw.age / tw.dur) * Math.PI) * 0.48;
+                rr += tw.color[0] * s;
+                gg += tw.color[1] * s;
+                bb += tw.color[2] * s;
+              }
+            }
+
+            ctx.fillStyle = `rgb(${Math.min(255, rr|0)}, ${Math.min(255, gg|0)}, ${Math.min(255, bb|0)})`;
+            roundRect(px, py, TILE, RADIUS);
+            ctx.fill();
+
+            // Subtle inner highlight on illuminated tiles
+            if (glow > 0.25) {
+              ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.45, glow * 0.5)})`;
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Soft glowing mist over active burst centers
+        for (const b of bursts) {
+          const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 0.9);
+          g.addColorStop(0, `rgba(${b.color[0]},${b.color[1]},${b.color[2]},${0.18 * b.life})`);
+          g.addColorStop(1, `rgba(${b.color[0]},${b.color[1]},${b.color[2]},0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (!reduced) requestAnimationFrame(frame);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      // Seed initial bursts immediately on load
+      spawnBurst(w * 0.22, h * 0.25);
+      spawnBurst(w * 0.78, h * 0.62);
+      spawnTwinkle();
+      requestAnimationFrame(frame);
+    })();
+
+    /* ── 2. Scroll Reveal Observer ── */
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.14 });
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+    /* ── 3. Interactive Mini 6×6 Puzzle Demo ── */
+    (() => {
+      const boardEl = document.getElementById('mini-board');
+      const scoreEl = document.getElementById('demo-score');
+      const resetBtn = document.getElementById('reset-board');
+      const N = 6;
+      let grid = [];
+      let score = 0;
+
+      const seedOn = [
+        [2,0],[2,1],[2,2],[2,3],[2,4],
+        [4,1],[4,2],[4,3],
+        [0,4],[1,4],[3,4]
+      ];
+
+      function build() {
+        grid = Array.from({ length: N }, () => Array(N).fill(false));
+        boardEl.innerHTML = '';
+        for (const [r, c] of seedOn) grid[r][c] = true;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cell' + (grid[r][c] ? ' on' : '');
+            if (r === 2 && c === 5) btn.classList.add('star-cell');
+            btn.setAttribute('aria-label', `Row ${r+1} Column ${c+1}`);
+            btn.addEventListener('click', () => toggle(r, c));
+            boardEl.appendChild(btn);
+          }
+        }
+        render();
+      }
+
+      function idx(r, c) { return r * N + c; }
+
+      function render() {
+        const cells = boardEl.children;
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const el = cells[idx(r, c)];
+            el.classList.toggle('on', grid[r][c]);
+            if (!(r === 2 && c === 5)) el.classList.remove('star-cell');
+          }
+        }
+        scoreEl.textContent = score.toLocaleString();
+      }
+
+      function toggle(r, c) {
+        if (grid[r][c]) return;
+        grid[r][c] = true;
+        score += 10;
+
+        const fullRows = [];
+        const fullCols = [];
+        for (let i = 0; i < N; i++) {
+          if (grid[i].every(Boolean)) fullRows.push(i);
+          if (grid.every(row => row[i])) fullCols.push(i);
+        }
+
+        if (fullRows.length || fullCols.length) {
+          score += (fullRows.length + fullCols.length) * 120;
+          const cells = boardEl.children;
+          fullRows.forEach(rr => {
+            for (let cc = 0; cc < N; cc++) {
+              grid[rr][cc] = false;
+              const el = cells[idx(rr, cc)];
+              el.classList.add('blast');
+              setTimeout(() => el.classList.remove('blast'), 430);
+            }
+          });
+          fullCols.forEach(cc => {
+            for (let rr = 0; rr < N; rr++) {
+              grid[rr][cc] = false;
+              const el = cells[idx(rr, cc)];
+              el.classList.add('blast');
+              setTimeout(() => el.classList.remove('blast'), 430);
+            }
+          });
+        }
+        render();
+      }
+
+      resetBtn.addEventListener('click', () => { score = 0; build(); });
+      build();
+    })();
+  </script>
+</body>
+</html>
